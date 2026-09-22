@@ -1,0 +1,6 @@
+mysh
+*.o
+*.d
+*.out
+.DS_Store
+compile_commands.json
