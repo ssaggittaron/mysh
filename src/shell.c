@@ -1,6 +1,8 @@
 #include "shell.h"
+#include "signals.h"
 
 #include <errno.h>
+#include <signal.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -11,6 +13,20 @@ void shell_init(Shell *sh, bool force_non_interactive) {
     sh->is_interactive = !force_non_interactive && (isatty(STDIN_FILENO) == 1);
     sh->should_exit = false;
     sh->exit_code = EXIT_OK;
+    sh->exit_warned = false;
+    sh->shell_pgid = getpid();
+    sh->has_tmodes = false;
+
+    if (sh->is_interactive) {
+        signals_init_interactive();
+        setpgid(sh->shell_pgid, sh->shell_pgid);
+        tcsetpgrp(STDIN_FILENO, sh->shell_pgid);
+        if (tcgetattr(STDIN_FILENO, &sh->shell_tmodes) == 0) {
+            sh->has_tmodes = true;
+        }
+    } else {
+        signals_init_noninteractive();
+    }
 }
 
 void shell_error(const char *cmd, const char *msg) {
@@ -26,7 +42,8 @@ void shell_perror(const char *cmd, int errnum) {
 }
 
 void *xmalloc(size_t size) {
-    void *ptr = malloc(size > 0 ? size : 1);
+    size_t alloc_size = size > 0 ? size : 1;
+    void *ptr = malloc(alloc_size);
     if (ptr == NULL) {
         fprintf(stderr, "%s: out of memory\n", SHELL_NAME);
         exit(EXIT_GENERAL_ERROR);
@@ -35,7 +52,9 @@ void *xmalloc(size_t size) {
 }
 
 void *xcalloc(size_t count, size_t size) {
-    void *ptr = calloc(count > 0 ? count : 1, size > 0 ? size : 1);
+    size_t alloc_count = count > 0 ? count : 1;
+    size_t alloc_size = size > 0 ? size : 1;
+    void *ptr = calloc(alloc_count, alloc_size);
     if (ptr == NULL) {
         fprintf(stderr, "%s: out of memory\n", SHELL_NAME);
         exit(EXIT_GENERAL_ERROR);
@@ -44,7 +63,8 @@ void *xcalloc(size_t count, size_t size) {
 }
 
 void *xrealloc(void *ptr, size_t size) {
-    void *new_ptr = realloc(ptr, size > 0 ? size : 1);
+    size_t alloc_size = size > 0 ? size : 1;
+    void *new_ptr = realloc(ptr, alloc_size);
     if (new_ptr == NULL) {
         fprintf(stderr, "%s: out of memory\n", SHELL_NAME);
         exit(EXIT_GENERAL_ERROR);

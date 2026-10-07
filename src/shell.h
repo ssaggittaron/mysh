@@ -4,6 +4,7 @@
 #include <stdbool.h>
 #include <stddef.h>
 #include <sys/types.h>
+#include <termios.h>
 
 #define SHELL_NAME "mysh"
 
@@ -19,6 +20,10 @@ typedef struct {
     bool is_interactive;
     bool should_exit;
     int exit_code;
+    bool exit_warned;
+    pid_t shell_pgid;
+    struct termios shell_tmodes;
+    bool has_tmodes;
 } Shell;
 
 void shell_init(Shell *sh, bool force_non_interactive);
