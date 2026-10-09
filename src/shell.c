@@ -18,9 +18,23 @@ void shell_init(Shell *sh, bool force_non_interactive) {
     sh->has_tmodes = false;
 
     if (sh->is_interactive) {
+        pid_t fg_pgid = tcgetpgrp(STDIN_FILENO);
+        while (fg_pgid != -1 && fg_pgid != getpgrp()) {
+            if (kill(-getpgrp(), SIGTTIN) == -1) {
+                break;
+            }
+            fg_pgid = tcgetpgrp(STDIN_FILENO);
+        }
+
         signals_init_interactive();
-        setpgid(sh->shell_pgid, sh->shell_pgid);
-        tcsetpgrp(STDIN_FILENO, sh->shell_pgid);
+
+        sh->shell_pgid = getpid();
+        if (setpgid(sh->shell_pgid, sh->shell_pgid) == -1 && errno != EPERM) {
+            shell_perror("setpgid", errno);
+        }
+        if (tcsetpgrp(STDIN_FILENO, sh->shell_pgid) == -1 && errno != ENOTTY) {
+            shell_perror("tcsetpgrp", errno);
+        }
         if (tcgetattr(STDIN_FILENO, &sh->shell_tmodes) == 0) {
             sh->has_tmodes = true;
         }
