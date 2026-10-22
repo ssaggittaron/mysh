@@ -38,41 +38,26 @@ bool redir_save_std(SavedFds *saved) {
 }
 
 void redir_restore_std(SavedFds *saved) {
-    if (saved->in_fd != -1) {
-        if (dup2(saved->in_fd, STDIN_FILENO) == -1) {
-            shell_perror("dup2", errno);
+    int *fds[3] = {&saved->in_fd, &saved->out_fd, &saved->err_fd};
+    int targets[3] = {STDIN_FILENO, STDOUT_FILENO, STDERR_FILENO};
+    for (int i = 0; i < 3; i++) {
+        if (*fds[i] != -1) {
+            if (dup2(*fds[i], targets[i]) == -1) {
+                shell_perror("dup2", errno);
+            }
+            close(*fds[i]);
+            *fds[i] = -1;
         }
-        close(saved->in_fd);
-        saved->in_fd = -1;
-    }
-    if (saved->out_fd != -1) {
-        if (dup2(saved->out_fd, STDOUT_FILENO) == -1) {
-            shell_perror("dup2", errno);
-        }
-        close(saved->out_fd);
-        saved->out_fd = -1;
-    }
-    if (saved->err_fd != -1) {
-        if (dup2(saved->err_fd, STDERR_FILENO) == -1) {
-            shell_perror("dup2", errno);
-        }
-        close(saved->err_fd);
-        saved->err_fd = -1;
     }
 }
 
 void redir_close_saved(SavedFds *saved) {
-    if (saved->in_fd != -1) {
-        close(saved->in_fd);
-        saved->in_fd = -1;
-    }
-    if (saved->out_fd != -1) {
-        close(saved->out_fd);
-        saved->out_fd = -1;
-    }
-    if (saved->err_fd != -1) {
-        close(saved->err_fd);
-        saved->err_fd = -1;
+    int *fds[3] = {&saved->in_fd, &saved->out_fd, &saved->err_fd};
+    for (int i = 0; i < 3; i++) {
+        if (*fds[i] != -1) {
+            close(*fds[i]);
+            *fds[i] = -1;
+        }
     }
 }
 

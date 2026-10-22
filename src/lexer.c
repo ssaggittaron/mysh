@@ -101,68 +101,21 @@ static bool is_metachar(char c) {
 }
 
 static bool match_operator(const char *s, size_t *out_len, TokenType *out_type) {
-    if (strncmp(s, "&>>", 3) == 0) {
-        *out_len = 3;
-        *out_type = TOK_REDIR_BAPP;
-        return true;
+    static const struct { const char *tok; size_t len; TokenType type; } ops[] = {
+        {"&>>", 3, TOK_REDIR_BAPP}, {"&&", 2, TOK_AND},        {"||", 2, TOK_OR},
+        {"|&", 2, TOK_PIPE_BOTH},   {"&>", 2, TOK_REDIR_BOTH}, {"<>", 2, TOK_REDIR_RDWR},
+        {">>", 2, TOK_REDIR_APP},    {"|", 1, TOK_PIPE},        {"&", 1, TOK_AMP},
+        {";", 1, TOK_SEMI},          {"(", 1, TOK_LPAREN},      {")", 1, TOK_RPAREN},
+        {"<", 1, TOK_REDIR_IN},      {">", 1, TOK_REDIR_OUT},
+    };
+    for (size_t i = 0; i < sizeof(ops) / sizeof(ops[0]); i++) {
+        if (strncmp(s, ops[i].tok, ops[i].len) == 0) {
+            *out_len = ops[i].len;
+            *out_type = ops[i].type;
+            return true;
+        }
     }
-    if (strncmp(s, "&&", 2) == 0) {
-        *out_len = 2;
-        *out_type = TOK_AND;
-        return true;
-    }
-    if (strncmp(s, "||", 2) == 0) {
-        *out_len = 2;
-        *out_type = TOK_OR;
-        return true;
-    }
-    if (strncmp(s, "|&", 2) == 0) {
-        *out_len = 2;
-        *out_type = TOK_PIPE_BOTH;
-        return true;
-    }
-    if (strncmp(s, ">>", 2) == 0) {
-        *out_len = 2;
-        *out_type = TOK_REDIR_APP;
-        return true;
-    }
-    if (strncmp(s, "<>", 2) == 0) {
-        *out_len = 2;
-        *out_type = TOK_REDIR_RDWR;
-        return true;
-    }
-    if (strncmp(s, "&>", 2) == 0) {
-        *out_len = 2;
-        *out_type = TOK_REDIR_BOTH;
-        return true;
-    }
-
-    *out_len = 1;
-    switch (s[0]) {
-    case '|':
-        *out_type = TOK_PIPE;
-        return true;
-    case '&':
-        *out_type = TOK_AMP;
-        return true;
-    case ';':
-        *out_type = TOK_SEMI;
-        return true;
-    case '(':
-        *out_type = TOK_LPAREN;
-        return true;
-    case ')':
-        *out_type = TOK_RPAREN;
-        return true;
-    case '<':
-        *out_type = TOK_REDIR_IN;
-        return true;
-    case '>':
-        *out_type = TOK_REDIR_OUT;
-        return true;
-    default:
-        return false;
-    }
+    return false;
 }
 
 static LexStatus read_single_quoted(const char *input, size_t *pos, Word *word) {

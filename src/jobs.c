@@ -275,28 +275,24 @@ void jobs_reap(void) {
 
 void jobs_notify(bool interactive) {
     jobs_reap();
-    int current_id = -1;
-    int previous_id = -1;
-    find_current_and_previous(&current_id, &previous_id);
+    int cur = -1, prev = -1;
+    find_current_and_previous(&cur, &prev);
 
     for (size_t i = 0; i < MAX_JOBS; i++) {
-        if (!g_jobs[i].in_use) {
-            continue;
-        }
-        if (g_jobs[i].state == JOB_DONE) {
-            if (interactive && !g_jobs[i].notified) {
-                char mark = job_marker(g_jobs[i].id, current_id, previous_id);
-                fprintf(stderr, "[%d]%c  %-24s%s\n", g_jobs[i].id, mark,
-                        job_state_name(g_jobs[i].state), g_jobs[i].command);
+        Job *j = &g_jobs[i];
+        if (!j->in_use) continue;
+        if (j->state == JOB_DONE) {
+            if (interactive && !j->notified) {
+                fprintf(stderr, "[%d]%c  %-24s%s\n", j->id, job_marker(j->id, cur, prev),
+                        job_state_name(j->state), j->command);
             }
-            free_job_slot(&g_jobs[i]);
-        } else if (g_jobs[i].state == JOB_STOPPED && !g_jobs[i].notified) {
+            free_job_slot(j);
+        } else if (j->state == JOB_STOPPED && !j->notified) {
             if (interactive) {
-                char mark = job_marker(g_jobs[i].id, current_id, previous_id);
-                fprintf(stderr, "[%d]%c  %-24s%s\n", g_jobs[i].id, mark,
-                        job_state_name(g_jobs[i].state), g_jobs[i].command);
+                fprintf(stderr, "[%d]%c  %-24s%s\n", j->id, job_marker(j->id, cur, prev),
+                        job_state_name(j->state), j->command);
             }
-            g_jobs[i].notified = true;
+            j->notified = true;
         }
     }
 }
