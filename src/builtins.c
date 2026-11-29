@@ -333,66 +333,18 @@ static bool parse_signal(const char *str, int *out_sig) {
         upper[i] = (char)toupper((unsigned char)str[i]);
     }
 
-    const char *name = upper;
-    if (strncmp(name, "SIG", 3) == 0) {
-        name += 3;
-    }
-
-    if (strcmp(name, "TERM") == 0) {
-        *out_sig = SIGTERM;
-        return true;
-    }
-    if (strcmp(name, "KILL") == 0) {
-        *out_sig = SIGKILL;
-        return true;
-    }
-    if (strcmp(name, "INT") == 0) {
-        *out_sig = SIGINT;
-        return true;
-    }
-    if (strcmp(name, "HUP") == 0) {
-        *out_sig = SIGHUP;
-        return true;
-    }
-    if (strcmp(name, "QUIT") == 0) {
-        *out_sig = SIGQUIT;
-        return true;
-    }
-    if (strcmp(name, "STOP") == 0) {
-        *out_sig = SIGSTOP;
-        return true;
-    }
-    if (strcmp(name, "TSTP") == 0) {
-        *out_sig = SIGTSTP;
-        return true;
-    }
-    if (strcmp(name, "CONT") == 0) {
-        *out_sig = SIGCONT;
-        return true;
-    }
-    if (strcmp(name, "USR1") == 0) {
-        *out_sig = SIGUSR1;
-        return true;
-    }
-    if (strcmp(name, "USR2") == 0) {
-        *out_sig = SIGUSR2;
-        return true;
-    }
-    if (strcmp(name, "ALRM") == 0) {
-        *out_sig = SIGALRM;
-        return true;
-    }
-    if (strcmp(name, "PIPE") == 0) {
-        *out_sig = SIGPIPE;
-        return true;
-    }
-    if (strcmp(name, "ABRT") == 0) {
-        *out_sig = SIGABRT;
-        return true;
-    }
-    if (strcmp(name, "CHLD") == 0) {
-        *out_sig = SIGCHLD;
-        return true;
+    const char *name = strncmp(upper, "SIG", 3) == 0 ? upper + 3 : upper;
+    static const struct { const char *name; int sig; } table[] = {
+        {"TERM", SIGTERM}, {"KILL", SIGKILL}, {"INT", SIGINT},   {"HUP", SIGHUP},
+        {"QUIT", SIGQUIT}, {"STOP", SIGSTOP}, {"TSTP", SIGTSTP}, {"CONT", SIGCONT},
+        {"USR1", SIGUSR1}, {"USR2", SIGUSR2}, {"ALRM", SIGALRM}, {"PIPE", SIGPIPE},
+        {"ABRT", SIGABRT}, {"CHLD", SIGCHLD},
+    };
+    for (size_t i = 0; i < sizeof(table) / sizeof(table[0]); i++) {
+        if (strcmp(name, table[i].name) == 0) {
+            *out_sig = table[i].sig;
+            return true;
+        }
     }
     return false;
 }
